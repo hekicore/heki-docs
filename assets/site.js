@@ -1,4 +1,4 @@
-var docsVersion = '1.3.1-b1566ced68f5';
+var docsVersion = '1.3.1-96b01d4e966d';
 
 function goHome(event) {
   if (event) {

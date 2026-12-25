@@ -65,6 +65,7 @@
   * [多实例部署](other/heki-multi-instance.md)
 
 * [网络与安全](#)
+  * [UDP 端口复用与 Full Cone](other/udp-full-cone.md)
   * [XUDP 与 WebSocket 传输](other/xudp-ws.md)
   * [XHTTP 与证书 pin](other/xhttp-config.md)
   * [DNS 规则配置](other/dns-config.md)

@@ -28,6 +28,8 @@
 | `mu_regex`    | `%5m%id.%suffix` | 需和面板配置相同，默认无需修改               |
 | `ss_obfs_udp` | `false`          | 是否开启混淆单端口 udp，注意无法统计用户 udp 流量 |
 
+开启 `ss_obfs_udp` 后，同一客户端可交替访问多个 UDP 目标。Heki 按客户端保存 UDP 关联，同一绑定地址和地址族的直连目标共用出口端口。使用 UDP Proxy Protocol 时，转发端和原始客户端地址都会参与区分。详见 [UDP 端口复用与 Full Cone](other/udp-full-cone.md)。
+
 ## 协议式单端口
 
 支持以下配置，均使用 ssr 客户端连接

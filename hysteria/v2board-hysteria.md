@@ -1,8 +1,12 @@
 # V2Board 对接 Hysteria2
 
+[Gecko 和端口跳跃配置示例](heki/config-examples.md#hy2-hopping) · [自签证书与旧版订阅核对](other/upgrade-rollback.md#subscription-pin)
+
 !> 原版 V2Board 的实际兼容性取决于面板分支返回的 API 字段。若你的面板未返回 hysteria 所需字段，建议优先使用 XBoard / PPanel。
 
 XiaoV2Board 使用 `type=xiaov2board`。支持其 `tls_settings.cert_mode=remote` 自签证书：Heki 安装面板下发的 `tls_cert` / `tls_key`，并在提供 `pinned_peer_cert_sha256` 时校验二者匹配。客户端的 `pinnedPeerCertSha256` / `pinSHA256` 校验的是叶证书 DER 的 SHA-256，不是公钥摘要。
+
+部分旧版 XiaoV2Board 的节点接口可以下发远程证书，但通用订阅链接未包含 `pcs`。使用自签证书前请核对实际订阅中的指纹。缺失时需要更新面板的订阅生成逻辑（指定旧版本可用[兼容补丁](other/upgrade-rollback.md#subscription-pin)），或使用与域名匹配的可信证书。不要关闭客户端证书校验。
 
 无需再生成另一张本地自签证书。若手动指定本地证书，仍以手动配置优先，但必须保证订阅指纹与这张实际证书一致；否则客户端会拒绝连接。
 

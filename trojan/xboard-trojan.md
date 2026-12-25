@@ -69,6 +69,7 @@ node_id=1
 - 若面板路由里使用了 heki 当前无法承载的字段或出站类型，启动时会明确报出具体规则位置和不支持字段
 - 运行中在面板上修改 `routes` / `custom_outbounds` / `custom_routes` 会在下一个同步周期自动生效，无需重启；新配置无效时保留当前路由并在日志中说明原因
 - 对 XBoard V2，如果 `config` 响应缺少 `protocol`，heki 会先按 payload 特征推断；无法安全判断时直接报错，避免误判协议
+- Trojan WS（含 WS+TLS）可通过 `ws_heartbeat=30` 主动发送标准 Ping，默认 `0` 关闭；配置、节点覆盖和超时边界见 [XUDP 与 WebSocket 保活](other/xudp-ws.md)
 
 !> Trojan 走 TLS 时需要证书；若 XBoard 下发的是 `tls=2` Reality，则不需要外部证书。
 

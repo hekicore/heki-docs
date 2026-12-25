@@ -28,6 +28,45 @@ proxies:
 
 VMess 使用对应节点的 `type: vmess`、`cipher: auto`（AEAD 订阅建议省略 `alterId`），其余 WS/TLS 参数按节点填写，保留 `udp: true` 与 `packet-encoding: xudp`。客户端订阅没有输出这些选项时，需要在客户端覆盖或调整订阅模板；仅修改 Heki 不会改写客户端订阅。
 
+### UDP 端口复用与返回来源
+
+同一个 XUDP 子流可以发送到多个目标。使用相同直连绑定地址、相同 IP 地址族时，Heki 复用 UDP 出口端口，并在回包中写入实际来源 IP 和端口。示例中的 `packet-encoding: xudp` 用于选择封装，能否复用同一子流取决于客户端。
+
+例如，同一子流先访问两个 IPv4 服务器，随后第三个服务器向同一出口端口发包。只要映射仍有效且报文能到达 Heki，客户端就能收到标明第三个服务器地址的回复。不同子流、不同绑定地址、不同地址族分别处理。每个子流最多保留 256 个目标，空闲时间由 `udp_timeout` 控制。
+
+普通 VMess / VLESS 固定目标 UDP 连接只与原目标通信。非直连出口继续使用所选路由，外层 NAT 和防火墙也会影响公网测试结果。
+
+### Xray 客户端的 VLESS 配置 :id=xray-vless-settings
+
+如果 Xray 启动时报 `settings.vnext` 已移除，先检查客户端版本。Xray v26.12.22 要求直接在 `settings` 中填写 VLESS 出站参数。把原来 `vnext[0]` 下的地址、端口和 `users[0]` 下的用户参数移到同一层。多个目标或用户需要分别配置出站。
+
+下面是 VLESS、Reality 和 Vision 搭配使用的出站示例。把地址、端口、UUID、SNI、公钥和 short ID 换成节点提供的值。这里使用 TCP，不能将同一份 Vision 配置直接改成 WS。
+
+```json
+{
+  "protocol": "vless",
+  "settings": {
+    "address": "node.example.com",
+    "port": 443,
+    "id": "11111111-1111-4111-8111-111111111111",
+    "encryption": "none",
+    "flow": "xtls-rprx-vision"
+  },
+  "streamSettings": {
+    "network": "tcp",
+    "security": "reality",
+    "realitySettings": {
+      "serverName": "www.example.com",
+      "fingerprint": "chrome",
+      "publicKey": "替换为节点的 Reality 公钥",
+      "shortId": "0123456789abcdef"
+    }
+  }
+}
+```
+
+若客户端由面板订阅生成配置，请同时检查订阅模板。旧客户端仍在使用旧格式时，按客户端版本分别提供模板。先用 `xray run -test -c config.json` 检查完整客户端文件，再分别验证 TCP 连接和 UDP 回包。
+
 ### WebSocket early data
 
 VMess/VLESS 的普通 WebSocket（含 WS+TLS）入口支持客户端通过 `Sec-WebSocket-Protocol` 携带 Base64 early data。前置数据会在后续 WebSocket 帧之前交给对应协议处理，服务端自动接收，不需要增加配置开关。此入口的单个合法 Base64 token 按 early data 处理。
@@ -51,7 +90,7 @@ ws-opts:
 
 ## WS 主动心跳
 
-Heki 支持回复客户端 Ping，也可主动定时发送标准 WebSocket Ping，适用于经 Nginx、CDN 等代理后，因传输连接空闲而被提前关闭的 VMess/VLESS WS 连接。
+Heki 支持回复客户端 Ping，也可主动定时发送标准 WebSocket Ping，适用于经 Nginx、CDN 等代理后，因传输连接空闲而被提前关闭的 VMess/VLESS/Trojan WS 连接。
 
 主配置 `heki.conf`：
 
@@ -82,6 +121,6 @@ services:
 注意：
 
 - 间隔应小于前置代理的空闲超时，例如代理为 60 秒时可设为 30 秒。前置代理需要支持 WebSocket 并允许控制帧通行。
-- 仅用于 VMess/VLESS 的 WS（含 WS+TLS），不影响 TCP、HTTPUpgrade、XHTTP、gRPC 或其他协议。客户端应正常处理标准 Ping/Pong，无需新增专用握手。
+- 仅用于 VMess/VLESS/Trojan 的 WS（含 WS+TLS），不影响 TCP、HTTPUpgrade、XHTTP、gRPC 或其他协议。客户端应正常处理标准 Ping/Pong，无需新增专用握手。
 - 控制帧不计入用户代理流量，也不会延长 `tcp_timeout` 或 XUDP 的 `udp_timeout`；这些业务空闲超时依然有效。持续数据写入时会跳过当次心跳，避免排队。
 - 心跳不能防止网络切换、代理硬性连接寿命限制、客户端休眠或主动断线。若仍断线，应记录客户端版本、断线间隔及中间代理，再结合日志定位。

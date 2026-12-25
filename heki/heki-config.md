@@ -289,6 +289,9 @@ pprof_addr=off
 | `access_log_clickhouse_request_timeout` | `5` | 单次建表/写入请求超时，秒 |
 | `access_log_clickhouse_auto_create` | `true` | 自动执行 `CREATE TABLE IF NOT EXISTS`；关闭后账号只需 INSERT 权限 |
 | `access_log_clickhouse_gzip` | `false` | gzip 压缩该节点的日志上传请求体；后台批次压缩，详见 [ClickHouse 访问日志](other/access-log-clickhouse.md) |
+| `hysteria_hop_ports` | 空 | Hysteria2 跳跃端口/范围，支持逗号、分号及闭区间；只生成 NAT 计划，不增加真实监听 |
+| `hysteria_hop_interval` | `0` | 客户端跳跃间隔（秒），`0` 使用计划默认值 30；不改变 NAT 规则 |
+| `hop_firewall_auto` | `false` | 仅 Linux 且显式 `true` 时用 nftables 维护 Heki 专属规则；需要 root/CAP_NET_ADMIN |
 | `hysteria_masquerade` | 空 | Hy2 HTTP/3 网站伪装，单行 JSON；节点整体覆盖全局值，`{}` 关闭，见 [Masquerade](hysteria/masquerade.md) |
 | `tuic_initial_stream_window` | `2` | TUIC 单 stream 初始接收窗口，单位 MB，仅 `server_type=tuic` 生效 |
 | `tuic_max_stream_window` | `6` | TUIC 单 stream 最大接收窗口，单位 MB，仅 `server_type=tuic` 生效 |
@@ -795,8 +798,11 @@ Vision 支持通过 Mux/XUDP 转发 UDP；“底层 TCP”不等于“只能代�
 |---------------------------|---------|-------------------------------------------------------|
 | `hysteria_up_mbps`        | `0`     | 上行带宽参数，单位 Mbps；上下行都为 0 时使用 BBR |
 | `hysteria_down_mbps`      | `0`     | 下行带宽参数，单位 Mbps；上下行都为 0 时使用 BBR |
-| `hysteria_obfs_type`      | 无       | 混淆类型，可选: `salamander`，留空不混淆                            |
-| `hysteria_obfs_password`  | 无       | 混淆密码                                                  |
+| `hysteria_obfs_type`      | 无       | 混淆类型：`salamander` / `gecko`，留空不混淆；Gecko 缺密码或未知类型阻止启动 |
+| `hysteria_obfs_password`  | 无       | 混淆密码，不写入启动日志                                  |
+| `hysteria_hop_ports`      | 空       | UDP 跳跃端口/闭区间，支持逗号/分号；仅生成 NAT 转发计划，不增加真实监听 |
+| `hysteria_hop_interval`   | `0`      | 客户端跳跃间隔（秒），`0` 在计划中显示默认值 30 |
+| `hop_firewall_auto`       | `false`  | 显式 `true` 才在 Linux 用 nftables 维护规则；需要 root/CAP_NET_ADMIN |
 | `hysteria_server_name`    | 无       | TLS SNI 域名（一般从面板自动获取）                                  |
 | `hysteria_cert_file`      | 无       | TLS 证书文件路径（支持自动申请，配置 cert_domain + cert_mode 即可）       |
 | `hysteria_key_file`       | 无       | TLS 密钥文件路径                                             |
@@ -806,6 +812,10 @@ Vision 支持通过 Mux/XUDP 转发 UDP；“底层 TCP”不等于“只能代�
 | `hysteria_masquerade` | 空 | HTTP/3 网站伪装：`proxy/file/string`，支持环境变量及节点 `[USER]`；配置实例见 [Masquerade](hysteria/masquerade.md) |
 
 > `hysteria_up_mbps / hysteria_down_mbps` 是 Hysteria2 自身的带宽参数；另外通用的 `user_speed_limit`、`node_speed_limit` 也会对 Hysteria2 生效。
+>
+> Gecko 是 Salamander 之上的 QUIC UDP 报文形状混淆，不是端口跳跃，也不保证绕过所有封锁。已通过官方 Go 客户端互操作测试；Surge 实机未验证。
+>
+> 端口跳跃通过 NAT REDIRECT 转到真实 UDP 端口，不为范围内每个端口启动服务。`hop_firewall_auto=false` 时不执行防火墙命令；自动模式使用按配置实例隔离的 nftables 表，执行幂等更新、所有权检查和正常退出清理。Docker Desktop 仍需显式发布跳跃 UDP 范围。自动模式的 Linux 特权 netns 实测未执行。
 
 ### 3.4.10 TUIC
 
@@ -901,6 +911,8 @@ QUIC 调优建议：
 > 另外，`cert_mode=none` 可显式关闭自动证书申请；若已配置手动证书路径，仍会照常加载，适用于节点独立配置中覆盖主配置的证书行为
 >
 > 面板运行时还可能下发 `cert_mode=content` 或 XiaoV2Board 的 `remote`，由面板提供 PEM 证书及私钥。它们不是只在本地写一个模式名就能自动获得证书的方式。运行时优先级为 `本地手动证书 > 面板下发证书内容 > 自动申请证书`；自签 pin 示例见 [XiaoV2Board Hy2](hysteria/v2board-hysteria.md) 和 [PPanel Hy2](hysteria/ppanel-hysteria.md)。
+
+使用默认 ACME 服务时，旧证书缺少 `.acme-server` 或文件内容为空，Heki 仍可复用域名、有效期和私钥均匹配的证书。复用不会把来源标记为 Let's Encrypt。成功安装新证书时才会一并写入 CA 记录。
 
 #### ① 自定义证书文件路径
 

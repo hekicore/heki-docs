@@ -266,11 +266,8 @@ heki update
 # 一键安装方式 - 更新到最新测试版 (beta)
 heki update beta
 
-# 一键安装方式 - 安装指定版本
-heki update 1.3.1
-
-# 一键安装方式 - 切换到指定版本 1.3.1
-heki update 1.3.1
+# 一键安装方式 - 切换到指定版本 1.3.2
+heki update 1.3.2
 
 # Docker 方式 - 更新到最新正式版
 docker compose pull && docker compose up -d
@@ -279,8 +276,8 @@ docker compose pull && docker compose up -d
 # 将 docker-compose.yml 中的 image 改为 hekicore/heki:beta
 docker compose pull && docker compose up -d
 
-# Docker 方式 - 切换到指定版本 1.3.1
-# 将 docker-compose.yml 中的 image 改为 hekicore/heki:1.3.1
+# Docker 方式 - 切换到指定版本 1.3.2
+# 将 docker-compose.yml 中的 image 改为 hekicore/heki:1.3.2
 docker compose pull && docker compose up -d
 ```
 

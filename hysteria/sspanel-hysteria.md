@@ -1,5 +1,7 @@
 # SSPanel 对接 hysteria2
 
+[Gecko 和端口跳跃配置示例](heki/config-examples.md#hy2-hopping) · [自签证书与旧版订阅核对](other/upgrade-rollback.md#subscription-pin)
+
 需要 SSPanel-UIM 26.1.0 或更新版本，面板从这个版本开始有 Hysteria 2 节点类型。旧版面板没有该类型。
 
 ## 第一步，在面板添加节点
@@ -31,7 +33,7 @@
 | `host` | 证书域名 / SNI |
 | `hysteria2.finalmask.udp` 里的 `salamander` | 启用 Salamander 混淆并使用其中的密码；没有这一项时关闭混淆，本地配置的 `hysteria_obfs_type` 也不再生效，以免和订阅不一致 |
 | `quicParams.congestion` 为 `brutal`，并填了 `brutalUp` / `brutalDown` | 作为上下行带宽（Mbps）。`bbr`、`reno` 时不使用带宽值 |
-| `portHopping` / `udphop` | Heki 只监听一个端口，不会修改防火墙。启用端口跳跃时需要自己把这段 UDP 端口转发到监听端口，启动日志会提示范围 |
+| `portHopping` / `udphop` | Heki 只监听一个真实 UDP 端口，默认仅输出 nftables/iptables 转发计划；显式 `hop_firewall_auto=true` 时才在 Linux 用 nftables 自动维护 Heki 专属规则 |
 | `masquerade` | 面板里的伪装设置不会应用，网站伪装用节点配置里的 `hysteria_masquerade`，见 [网站伪装](hysteria/masquerade.md) |
 | 其他 `finalmask.udp` 类型（如 `noise`） | 不支持，忽略并在日志提示 |
 

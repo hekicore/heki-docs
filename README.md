@@ -9,11 +9,11 @@
 | [安装与配置](heki/heki-config.md) | [Mieru TCP 回收](mieru/xboard-mieru.md#mieru-tcp-连接回收配置) |
 | [Docker 部署](docker/docker-tutorial.md) | [XHTTP 证书验证](other/xhttp-config.md) |
 | [复杂配置实例](heki/config-examples.md) | [XUDP 与 WS 保活](other/xudp-ws.md) |
-|  | [流量上报与自动恢复](other/traffic-accounting.md) |
+|  | [流量上报与计费口径](other/traffic-accounting.md) |
 
-**当前稳定版：** `v1.3.1`（发布日期：`2026-11-22`）
+**当前稳定版：** `v1.3.2`（发布日期：`2026-12-26`）
 
-**Docker 推荐：** `hekicore/heki:latest`（可固定 `hekicore/heki:1.3.1`）
+**Docker 推荐：** `hekicore/heki:latest`（可固定 `hekicore/heki:1.3.2`）
 
 ## 🎉 免费版
 
@@ -67,6 +67,8 @@
 | 控制面稳态（API 指数退避 / 授权离线容灾） | ✅ |
 | 公共控制面 WebAPI（`heki-v1`） | ✅ |
 | 日志轮转 + 环境变量覆盖 | ✅ |
+
+[UDP 端口复用与 Full Cone](other/udp-full-cone.md) 适用于 SS / SS2022 原生 UDP、SSR 混淆单端口、Hysteria2、TUIC 及多目标 UDP 隧道。客户端需复用同一会话。直连绑定地址和地址族一致时，Heki 复用出口端口。公网结果还受上游 NAT 和防火墙影响。
 
 > Gost 当前内置覆盖 `websocket / wss / mws / mwss / http2 / h2c / grpc / tls / mtls / kcp / pht / phts / quic` 子集。像 `mux`、`fingerprint`、`insecure`、`fast-open` 这类客户端侧参数不需要 heki 服务端额外实现。
 

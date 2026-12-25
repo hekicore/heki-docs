@@ -83,6 +83,19 @@ vless flow=xtls-rprx-vision requires transport=tcp
 
 这表示你使用了 `flow=xtls-rprx-vision`，但传输层不是 `tcp`，例如 `ws`、`grpc` 或 `h2`。
 
+## Listener 实例模式
+
+PPanel listener-scoped v2 启用后，Heki 使用 `listener-id-v1` 能力协商，按规范 UUIDv4 `listener_id` 和正数整机 revision 拉取配置与用户，并分别上报流量、在线 IP 和设备准入。状态仍按整台服务器只发送一次心跳，携带各 listener 的自签证书指纹。
+
+- 正数 revision 要求整机配置响应确认 `listener-id-v1`。单个 listener 的配置响应可以省略该能力头。反向代理应保留整机协商头、监听版本头和 ETag。若单监听响应明确返回冲突的能力值，Heki 会拒绝该配置。
+- 同一台服务器可运行多个同协议 listener；运行快照、证书槽和流量 outbox 按 listener 隔离。
+- 配置使用 ETag/304；revision 更新、新增/删除 listener 由机器级 supervisor 整组换代，候选失败时使用已缓存配置和用户恢复旧代。
+- 进程退出时，正在换代的节点会取消配置和用户列表请求，停止启动后续 listener。
+- 流量批次使用固定 `Idempotency-Key`，只有匹配的成功回执才确认；删除 listener 后仍按原 listener/revision 完成持久化尾账。
+- revision 0 保留旧配置、用户和上报链路，也支持面板后续启用 listener 模式。新接口的 404/409/超时不自动降级到旧接口。
+
+[双监听配置示例](heki/config-examples.md#ppanel-listeners) 展示如何用一个服务器 ID 运行两个 VLESS 入口，并核对各自的流量倍率。
+
 ## 第二步，配置 Heki
 
 ```ini
@@ -107,7 +120,7 @@ cert_mode=http
 # cert_file=/path/to/fullchain.pem
 # key_file=/path/to/private.key
 
-# 方式三：自签证书（客户端需开启 allow_insecure）
+# 方式三：自签证书（需在客户端信任该证书或配置受支持的证书指纹）
 # cert_mode=self
 ```
 

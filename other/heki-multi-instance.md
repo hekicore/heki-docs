@@ -356,6 +356,15 @@ journalctl -u 'heki@hk-a.service' -b -n 200 --no-pager
 
 优先看日志最早出现的 `ERROR` / `failed`，常见原因是配置缺项、面板地址或密钥错误、节点不存在、端口被占用、证书文件不存在。
 
+使用带重试间隔控制的 systemd 服务文件时，每个实例独立计数。连续失败后的自动重启依次等待约 10、20、40、80、120 秒，之后每次等待约 120 秒。等待期间状态可能显示为 `activating`。系统无法提供 `NRestarts` 时仍按 10 秒重试。Docker 和 OpenRC 沿用各自的服务管理策略。
+
+修复配置后可执行 `heki instance restart hk-a`，默认实例用 `heki restart`。管理脚本会先重置该实例的重试计数。直接使用 systemd 命令时可按以下顺序操作。
+
+```bash
+systemctl reset-failed heki@hk-a.service
+systemctl restart heki@hk-a.service
+```
+
 #### 新实例看不到日志
 
 先确认实例名和服务名没有写错：
@@ -380,6 +389,8 @@ heki instance status hk-a
 各节点实际协议请查看本次启动日志；排查具体参数可结合带时间的 `.runtime/nodes/node_*.conf` 快照，不要把主配置中的 `server_type` 当成各节点的当前协议。
 
 ### 一台机器运行多个实例的建议
+
+默认实例和命名实例共用程序文件。新版手动安装脚本会统一更新并重启原本运行的标准实例；原本停止的实例不会自动启动。失败回滚同样恢复原运行集合。可用 `heki instance backup hk-a` 备份单个实例、`heki instance doctor hk-a` 检查本地状态；`heki backup` 备份整个 `/etc/heki`。升级前请备份各实例目录，完成后分别检查节点和流量；不要同时运行手动更新和程序内自动更新。
 
 如果已经全部改用命名实例，建议停止并禁用默认实例，避免重复拉取同一个节点或抢占端口：
 

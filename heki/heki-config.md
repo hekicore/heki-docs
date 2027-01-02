@@ -13,9 +13,13 @@ bash <(curl -Ls https://raw.githubusercontent.com/hekicore/heki/master/install.s
 ```
 
 ### Heki 管理命令
+
+`heki features` 可查看 WebSocket 心跳、Hysteria2 Gecko/端口跳跃和 PPanel 多监听的配置指引；只显示示例，不会改动配置。
 不带参数运行 `heki` 会打开交互式管理菜单；也可以运行 `heki help` 查看命令帮助。
 
 #### 基础管理
+
+`heki backup [备份目录]` 备份整个 `/etc/heki`（包含命名实例），默认保存到 `/var/backups/heki`；`heki doctor` 检查本地程序、配置文件、服务状态和安装锁。两者均有菜单入口，详细范围和注意事项见 [升级备份与回退](other/upgrade-rollback.md#升级前备份)。
 
 - `heki start / stop / restart`：启动、停止、重启
 - `heki status / log`：查看状态、日志
@@ -37,6 +41,8 @@ bash <(curl -Ls https://raw.githubusercontent.com/hekicore/heki/master/install.s
 - `heki instance add <N> [k=v ...] / setup <N> [k=v ...]`：新建、覆盖实例配置
 - `heki instance start <N> / stop <N> / restart <N>`：启动、停止、重启实例
 - `heki instance status <N> / log <N>`：查看实例状态、日志
+- `heki instance backup <N> [备份目录]`：备份指定实例配置目录
+- `heki instance doctor <N>`：只读检查指定实例的本地安装与服务状态
 - `heki instance enable <N> / disable <N>`：设置、取消实例开机自启
 - `heki instance config <N> [k=v ...] / modify <N>`：查看、修改实例配置
 - `heki instance node <N> [list|add|del] [node_id]`：管理实例内节点
